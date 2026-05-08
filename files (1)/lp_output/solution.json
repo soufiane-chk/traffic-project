@@ -1,0 +1,20 @@
+{
+  "problem": "Production Mix \u2014 MAX",
+  "objective_type": "max",
+  "variables": {
+    "x1": 3.0,
+    "x2": 1.5
+  },
+  "objective_value": 21.0,
+  "active_constraints": [
+    0,
+    1
+  ],
+  "method": "simplex",
+  "iterations": 3,
+  "shadow_prices": {
+    "Machine hours": 0.75,
+    "Labor hours": 0.5,
+    "Storage limit": 0.0
+  }
+}

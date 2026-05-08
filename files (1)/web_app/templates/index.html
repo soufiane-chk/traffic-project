@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LP Solver - Linear Programming</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .container-main {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .card {
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            border: none;
+            border-radius: 15px;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            padding: 25px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 10px 30px;
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .form-section {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        .form-section h5 {
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        .input-group-text {
+            background: white;
+            border: 1px solid #ddd;
+        }
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+        .result-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .optimal-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .constraint-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        .error-alert {
+            display: none;
+        }
+        .graph-container {
+            margin: 20px 0;
+        }
+        .graph-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+<div class="container-main">
+    <div class="card mt-5 mb-5">
+        <div class="card-header">
+            <h2 class="mb-0">📊 Universal LP Solver</h2>
+            <p class="mb-0 mt-2" style="font-size: 0.9rem; opacity: 0.9;">Enter your objective function and constraints to get instant solutions</p>
+        </div>
+        <div class="card-body" style="padding: 30px;">
+            <!-- Error Alert -->
+            <div id="errorAlert" class="alert alert-danger error-alert" role="alert"></div>
+
+            <!-- Main Form -->
+            <form id="lpForm">
+                <!-- Problem Configuration -->
+                <div class="form-section">
+                    <h5>⚙️ Problem Setup</h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Problem Name</label>
+                                <input type="text" class="form-control" id="problemName" value="My LP Problem" placeholder="e.g., Production Mix">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Optimization Type</label>
+                                <div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="objective_type" id="maximize" value="max" checked>
+                                        <label class="form-check-label" for="maximize">Maximize</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="objective_type" id="minimize" value="min">
+                                        <label class="form-check-label" for="minimize">Minimize</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Number of Variables</label>
+                                <select class="form-control" id="numVariables" onchange="updateVariables()">
+                                    <option value="2">2 variables (x₁, x₂)</option>
+                                    <option value="3">3 variables (x₁, x₂, x₃)</option>
+                                    <option value="4">4 variables (x₁, x₂, x₃, x₄)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Number of Constraints</label>
+                                <input type="number" class="form-control" id="numConstraints" value="2" min="1" max="10" onchange="updateConstraints()">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Objective Function -->
+                <div class="form-section">
+                    <h5>🎯 Objective Function</h5>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">Z =</span>
+                        <div id="objectiveInputs" class="d-flex w-100 gap-2"></div>
+                    </div>
+                </div>
+
+                <!-- Constraints -->
+                <div class="form-section">
+                    <h5>📋 Constraints</h5>
+                    <p class="text-muted small">Add your constraints here (all variables ≥ 0 by default)</p>
+                    <div id="constraintsContainer"></div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        ⚡ Solve Problem
+                    </button>
+                </div>
+            </form>
+
+            <!-- Loading Spinner -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p class="mt-2">Solving your problem...</p>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results-section" id="resultsSection">
+                <h4 class="mb-4">✅ Solution Results</h4>
+
+                <!-- Optimal Solution -->
+                <div class="result-card">
+                    <h6 class="text-muted">Optimal Solution</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-0">
+                                <strong>Objective Value:</strong>
+                                <span class="optimal-value" id="objectiveValue">0.00</span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-0">
+                                <strong>Status:</strong>
+                                <span class="badge bg-success" id="status">OPTIMAL</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Decision Variables -->
+                <div class="result-card">
+                    <h6 class="text-muted">Decision Variables</h6>
+                    <div id="variablesResult" class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Variable</th>
+                                    <th>Value</th>
+                                </tr>
+                            </thead>
+                            <tbody id="variablesList"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Problem Info -->
+                <div class="result-card">
+                    <h6 class="text-muted">Problem Information</h6>
+                    <p class="mb-1"><strong>Method Used:</strong> <span id="methodUsed">Simplex</span></p>
+                    <p class="mb-0"><strong>Iterations:</strong> <span id="iterationsCount">0</span></p>
+                </div>
+
+                <!-- Graphs for 2D problems -->
+                <div id="graphsContainer"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const CSRF_TOKEN = '{{ csrf_token }}';
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateVariables();
+    updateConstraints();
+});
+
+// Update number of variables
+function updateVariables() {
+    const numVars = parseInt(document.getElementById('numVariables').value);
+    const objectiveInputs = document.getElementById('objectiveInputs');
+    objectiveInputs.innerHTML = '';
+
+    for (let i = 1; i <= numVars; i++) {
+        const div = document.createElement('div');
+        div.className = 'input-group flex-grow-1';
+        div.innerHTML = `
+            <input type="number" class="form-control obj-coeff" step="0.01" placeholder="c${i}" value="0" data-index="${i}">
+            <span class="input-group-text">·x${i}</span>
+            ${i < numVars ? '<span class="input-group-text">+</span>' : ''}
+        `;
+        objectiveInputs.appendChild(div);
+    }
+}
+
+// Update number of constraints
+function updateConstraints() {
+    const numVars = parseInt(document.getElementById('numVariables').value);
+    const numConstraints = parseInt(document.getElementById('numConstraints').value);
+    const container = document.getElementById('constraintsContainer');
+    container.innerHTML = '';
+
+    for (let c = 1; c <= numConstraints; c++) {
+        const constraintDiv = document.createElement('div');
+        constraintDiv.className = 'constraint-item';
+        
+        let coeffInputs = '';
+        for (let i = 1; i <= numVars; i++) {
+            coeffInputs += `
+                <div class="input-group flex-grow-1">
+                    <input type="number" class="form-control constraint-coeff" step="0.01" placeholder="c${i}" value="0" data-constraint="${c}" data-var="${i}">
+                    <span class="input-group-text">·x${i}</span>
+                    ${i < numVars ? '<span class="input-group-text">+</span>' : ''}
+                </div>
+            `;
+        }
+        
+        constraintDiv.innerHTML = `
+            <div class="mb-2">
+                <label class="form-label">Constraint ${c}</label>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-md-7">${coeffInputs}</div>
+                <div class="col-md-2">
+                    <select class="form-control constraint-sense" data-constraint="${c}">
+                        <option value="<=">≤</option>
+                        <option value=">=">≥</option>
+                        <option value="=">=</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <input type="number" class="form-control constraint-rhs" step="0.01" placeholder="RHS" value="0" data-constraint="${c}">
+                </div>
+            </div>
+            <input type="text" class="form-control form-control-sm" placeholder="Constraint label (optional)" data-label="${c}">
+        `;
+        
+        container.appendChild(constraintDiv);
+    }
+}
+
+// Handle form submission
+document.getElementById('lpForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const numVars = parseInt(document.getElementById('numVariables').value);
+    const numConstraints = parseInt(document.getElementById('numConstraints').value);
+    
+    // Collect objective coefficients
+    const objCoeffs = {};
+    document.querySelectorAll('.obj-coeff').forEach(el => {
+        objCoeffs[`obj_coeff_${el.dataset.index}`] = parseFloat(el.value);
+    });
+    
+    // Collect constraints
+    const constraints = [];
+    for (let c = 1; c <= numConstraints; c++) {
+        const coeffs = {};
+        for (let i = 1; i <= numVars; i++) {
+            const el = document.querySelector(`.constraint-coeff[data-constraint="${c}"][data-var="${i}"]`);
+            coeffs[`coeff_${i}`] = parseFloat(el.value);
+        }
+        
+        const sense = document.querySelector(`.constraint-sense[data-constraint="${c}"]`).value;
+        const rhs = parseFloat(document.querySelector(`.constraint-rhs[data-constraint="${c}"]`).value);
+        const labelEl = document.querySelector(`input[data-label="${c}"]`);
+        const label = labelEl ? labelEl.value : `Constraint ${c}`;
+        
+        constraints.push({ ...coeffs, sense, rhs, label });
+    }
+    
+    // Show loading
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('resultsSection').style.display = 'none';
+    document.getElementById('errorAlert').style.display = 'none';
+    
+    try {
+        const response = await fetch('{% url "solve" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF_TOKEN,
+            },
+            body: JSON.stringify({
+                problem_name: document.getElementById('problemName').value,
+                objective_type: document.querySelector('input[name="objective_type"]:checked').value,
+                num_variables: numVars,
+                constraints: constraints,
+                ...objCoeffs
+            })
+        });
+        
+        const result = await response.json();
+        document.getElementById('loading').style.display = 'none';
+        
+        if (result.success) {
+            displayResults(result, numVars);
+        } else {
+            showError(result.error);
+        }
+    } catch (error) {
+        document.getElementById('loading').style.display = 'none';
+        showError('Error: ' + error.message);
+    }
+});
+
+function displayResults(result, numVars) {
+    const sol = result.solution;
+    
+    document.getElementById('objectiveValue').textContent = sol.objective_value.toFixed(4);
+    document.getElementById('status').textContent = sol.status;
+    document.getElementById('methodUsed').textContent = result.problem_info.recommended_method;
+    document.getElementById('iterationsCount').textContent = sol.iterations;
+    
+    // Display variables
+    const varsList = document.getElementById('variablesList');
+    varsList.innerHTML = '';
+    for (const [varName, value] of Object.entries(sol.variables)) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td><strong>${varName}</strong></td>
+            <td>${parseFloat(value).toFixed(4)}</td>
+        `;
+        varsList.appendChild(row);
+    }
+    
+    // Display graphs
+    const graphsContainer = document.getElementById('graphsContainer');
+    graphsContainer.innerHTML = '';
+    
+    if (result.graphs.feasible_region) {
+        graphsContainer.innerHTML += `
+            <div class="result-card">
+                <h6 class="text-muted">Feasible Region</h6>
+                <div class="graph-container">
+                    <img src="${result.graphs.feasible_region}" alt="Feasible Region">
+                </div>
+            </div>
+        `;
+    }
+    
+    if (result.graphs.simplex_path) {
+        graphsContainer.innerHTML += `
+            <div class="result-card">
+                <h6 class="text-muted">Simplex Path</h6>
+                <div class="graph-container">
+                    <img src="${result.graphs.simplex_path}" alt="Simplex Path">
+                </div>
+            </div>
+        `;
+    }
+    
+    document.getElementById('resultsSection').style.display = 'block';
+}
+
+function showError(message) {
+    const alert = document.getElementById('errorAlert');
+    alert.textContent = message;
+    alert.style.display = 'block';
+}
+</script>
+</body>
+</html>
